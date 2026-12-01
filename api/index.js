@@ -1,5 +1,5 @@
 const UPSTREAM_INDEX_URL =
-  "https://raw.githubusercontent.com/ert11er/Offline-HTML-Games-Pack/master/index.html";
+  "https://raw.githubusercontent.com/ert11er/Offline-HTML-Games-Pack/master/single-file.html";
 const UPSTREAM_LIST_URL =
   "https://raw.githubusercontent.com/ert11er/Offline-HTML-Games-Pack/master/list.json";
 const UPSTREAM_COVERS_URL =
@@ -23,6 +23,20 @@ async function fetchText(url) {
   }
 
   return text;
+}
+
+function send(res, statusCode, body = "") {
+  res.statusCode = statusCode;
+  res.end(body);
+  return res;
+}
+
+function getQueryValue(req, key) {
+  const fromVercelQuery = req.query?.[key];
+  if (fromVercelQuery !== undefined) return fromVercelQuery;
+
+  const requestUrl = new URL(req.url ?? "/", "http://localhost");
+  return requestUrl.searchParams.get(key) ?? undefined;
 }
 
 function rewriteCoverUrls(games) {
@@ -58,16 +72,16 @@ export default async function handler(req, res) {
   const method = req.method ?? "GET";
   if (method !== "GET" && method !== "HEAD") {
     res.setHeader("Allow", "GET, HEAD");
-    return res.status(405).send("Method not allowed");
+    return send(res, 405, "Method not allowed");
   }
 
-  const resource = req.query?.resource;
+  const resource = getQueryValue(req, "resource");
 
   try {
     if (resource === "cover") {
-      const fileName = req.query?.file;
+      const fileName = getQueryValue(req, "file");
       if (typeof fileName !== "string" || !COVER_NAME_PATTERN.test(fileName)) {
-        return res.status(400).send("Invalid cover filename");
+        return send(res, 400, "Invalid cover filename");
       }
 
       const response = await fetch(`${UPSTREAM_COVERS_URL}${encodeURIComponent(fileName)}`, {
@@ -75,36 +89,38 @@ export default async function handler(req, res) {
         signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) {
-        return res.status(response.status === 404 ? 404 : 502).send("Cover unavailable");
+        return send(res, response.status === 404 ? 404 : 502, "Cover unavailable");
       }
 
       const contentType = response.headers.get("content-type") || "application/octet-stream";
       if (!contentType.startsWith("image/")) {
-        return res.status(502).send("Upstream cover is not an image");
+        return send(res, 502, "Upstream cover is not an image");
       }
 
       res.setHeader("Content-Type", contentType);
       res.setHeader("Cache-Control", CACHE_CONTROL);
-      return method === "HEAD"
-        ? res.status(200).end()
-        : res.status(200).send(Buffer.from(await response.arrayBuffer()));
+      return send(
+        res,
+        200,
+        method === "HEAD" ? "" : Buffer.from(await response.arrayBuffer()),
+      );
     }
 
     if (resource === "list") {
       const list = await fetchText(UPSTREAM_LIST_URL);
       const games = JSON.parse(list);
       if (!Array.isArray(games)) {
-        return res.status(502).send("Upstream list.json has an invalid format");
+        return send(res, 502, "Upstream list.json has an invalid format");
       }
 
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.setHeader("Cache-Control", CACHE_CONTROL);
       const rewrittenList = JSON.stringify(rewriteCoverUrls(games));
-      return method === "HEAD" ? res.status(200).end() : res.status(200).send(rewrittenList);
+      return send(res, 200, method === "HEAD" ? "" : rewrittenList);
     }
 
     if (resource) {
-      return res.status(404).send("Not found");
+      return send(res, 404, "Not found");
     }
 
     const [html, list] = await Promise.all([
@@ -112,17 +128,15 @@ export default async function handler(req, res) {
       fetchText(UPSTREAM_LIST_URL),
     ]);
     if (!Array.isArray(JSON.parse(list))) {
-      return res.status(502).send("Upstream list.json has an invalid format");
+      return send(res, 502, "Upstream list.json has an invalid format");
     }
 
     const rewrittenHtml = html.replaceAll(UPSTREAM_LIST_URL, "/list.json");
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", CACHE_CONTROL);
-    return method === "HEAD"
-      ? res.status(200).end()
-      : res.status(200).send(rewrittenHtml);
+    return send(res, 200, method === "HEAD" ? "" : rewrittenHtml);
   } catch (error) {
     console.error("Failed to serve the games pack:", error);
-    return res.status(502).send("Unable to fetch the games pack from its upstream source");
+    return send(res, 502, "Unable to fetch the games pack from its upstream source");
   }
 }
