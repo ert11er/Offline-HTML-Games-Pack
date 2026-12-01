@@ -1,5 +1,5 @@
 const UPSTREAM_INDEX_URL =
-  "https://raw.githubusercontent.com/ert11er/Offline-HTML-Games-Pack/master/single-file.html";
+  "https://raw.githubusercontent.com/ert11er/Offline-HTML-Games-Pack/refs/heads/static-server/index.html";
 const UPSTREAM_LIST_URL =
   "https://raw.githubusercontent.com/ert11er/Offline-HTML-Games-Pack/master/list.json";
 const UPSTREAM_COVERS_URL =
