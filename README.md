@@ -6,7 +6,7 @@
 
 Most of these games are from the [Ultimate Game Stash](https://docs.google.com/document/d/1_FmH3BlSBQI7FGgAQL59-ZPe8eCxs35wel6JUyVaG8Q) but turned offline.
 
-**Usage:** Download [index.html](index.html) or use the [Vercel version](https://offline-html-games-pack-iota.vercel.app/) (recommended)
+**Usage:** Download [index.html](index.html) or use the servers at the bottom of the page. (recommended)
 
 If your school blocked opening html files, save this code as a bookmarklet, open [about:blank](about:blank) and run the bookmarklet. Or just paste it to devtools on [about:blank](about:blank) :
 ```javascript
