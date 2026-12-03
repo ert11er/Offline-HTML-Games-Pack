@@ -15,6 +15,7 @@ javascript:(function(){document.open();document.write('<!doctype html><meta char
 
 ### Official Servers:
 - https://offline-html-games-pack-iota.vercel.app/
+- https://ert11er.github.io/Offline-HTML-Games-Pack/
 
 ### Community Servers:
 - None Right Now
